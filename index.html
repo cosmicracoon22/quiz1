@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Winter Word Battle</title>
+<meta name="claude:search" content="A two-team classroom word game for a touch-screen TV. Teams take turns through five rounds: three-clue word guessing, two crosswords, charades with a countdown timer and Ukrainian-to-English translation, typing answers on a big on-screen keyboard while each team's score shows on the left and right. Wintry game-show look with an icy blue ground and red and teal team podiums. Similar to a quiz-show scoreboard or a Kahoot-style classroom battle; all questions are editable.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: loud, friendly classroom game show for 11-year-olds
+   IDEA: a winter TV quiz-show set: two team podiums flank one central board
+   PICTURE: the live board itself (clue cards, crossword grid, charades clock) above a giant keyboard
+   COLOUR and TYPE: icy sky ground, berry red vs pine teal teams, gold for buttons; Baloo 2 + Nunito
+   LAYOUT: podium | board | podium over a full-width keyboard; podiums share a row on phones */
+:root{color-scheme:light dark;--bg:light-dark(#dcefff,#0b1b30);--card:light-dark(#fff,#13294a);--ink:light-dark(#0d2340,#eaf4ff);--mute:light-dark(#5a6f8c,#9fb6d4);--line:light-dark(#b9d6f2,#2b4a73);--key:light-dark(#fff,#1b355c);--a:#e0344f;--b:#0b8f8f;--gold:#ffbf2e;--ok:light-dark(#13803f,#4ade80);--bad:light-dark(#c2410c,#fb923c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+:root{--u:min(1vw,1.778vh)}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(circle,light-dark(#ffffffb0,#ffffff18) 0 2px,transparent 3px) 0 0/84px 84px,var(--bg);color:var(--ink);font:17px/1.4 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:"Baloo 2",Nunito,system-ui,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+button,select{font:inherit;color:inherit;cursor:pointer;border:0;border-radius:14px;min-height:44px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.screen{display:none;min-height:100dvh}.screen.on{display:flex}
+.go{background:var(--gold);color:#3a2600;font:800 max(20px,calc(var(--u)*2.5)) "Baloo 2",sans-serif;padding:max(8px,calc(var(--u)*.6)) max(28px,calc(var(--u)*2.6));box-shadow:0 6px 0 #c98d00}
+.go:active{transform:translateY(4px);box-shadow:0 2px 0 #c98d00}
+.ghost{background:var(--card);border:2px solid var(--line);padding:8px 18px;font-weight:800}
+.row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;align-items:center}
+.sub{color:var(--mute);font-size:max(15px,calc(var(--u)*1.6));margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<div id="lock" class="ov" hidden>
+<style>
+#lock{background:var(--bg);z-index:9}
+#lock .lockbox{background:var(--card);border-radius:22px;padding:clamp(20px,3vw,40px);display:grid;gap:16px;width:min(520px,100%);text-align:center}
+#lock h2{font-size:clamp(32px,4vw,48px)}
+#lock input{font:800 28px "Baloo 2",sans-serif;padding:8px 16px;border-radius:16px;border:3px solid var(--line);background:var(--bg);color:var(--ink);text-align:center;width:100%}
+</style>
+<div id="lockForm" class="lockbox">
+  <h2>Winter Word Battle</h2>
+  <p class="sub">Enter the class password to play.</p>
+  <input id="pw" type="text" aria-label="Password" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <button class="go" type="button" id="pwBtn">Unlock</button>
+  <p class="msg bad" id="pwMsg"></p>
+</div>
+</div>
+
+<section id="start" class="screen on">
+<style>
+#start{flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:28px 16px;text-align:center}
+#start h1{font-size:clamp(44px,7vw,92px)}
+#start h1 b{color:var(--a)}#start h1 i{font-style:normal;color:var(--b)}
+.names{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:16px;align-items:end;width:min(900px,100%)}
+.names label{display:grid;gap:6px;font-weight:800;text-align:start}
+.names input{font:800 clamp(22px,2.4vw,32px) "Baloo 2",sans-serif;padding:8px 16px;border-radius:16px;border:4px solid;background:var(--card);color:var(--ink);width:100%}
+#n0{border-color:var(--a)}#n1{border-color:var(--b)}
+.vs{font:800 34px "Baloo 2",sans-serif;color:var(--mute);padding-bottom:10px}
+.rounds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:min(960px,100%)}
+.rounds label{display:flex;gap:10px;align-items:center;background:var(--card);border:2px solid var(--line);padding:8px 16px;border-radius:16px;font-weight:800;min-height:52px;cursor:pointer;text-align:start;line-height:1.15}
+.rounds input{width:22px;height:22px;accent-color:var(--b);flex:none}
+.rounds b{font:800 20px "Baloo 2",sans-serif;color:var(--mute);flex:none}
+.rounds small{display:block;color:var(--mute);font-weight:600}
+.rounds .empty small{color:var(--bad)}
+.tsel{display:flex;gap:10px;align-items:center;font-weight:800}
+.tsel select{background:var(--card);border:2px solid var(--line);padding:0 12px;font-weight:800;font-size:18px}
+.note{font-size:14px;color:var(--mute);margin:0}
+@media(max-width:760px){.rounds{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.names{grid-template-columns:minmax(0,1fr)}.vs{padding:0;font-size:24px;text-align:center}}
+</style>
+<h1>Winter <b>Word</b> <i>Battle</i></h1>
+<p class="sub">Two teams take turns. Type the answer and press Check. A wrong answer lets the other team steal!</p>
+<div class="names">
+  <label>Team 1<input id="n0" maxlength="16" value="Snowflakes" autocomplete="off"></label>
+  <span class="vs">VS</span>
+  <label>Team 2<input id="n1" maxlength="16" value="Penguins" autocomplete="off"></label>
+</div>
+<div class="rounds" id="roundPick"></div>
+<div class="row">
+  <label class="tsel">Answer timer <select id="asec"><option value="0">Off</option><option value="20">20 s</option><option value="30">30 s</option><option value="45">45 s</option></select></label>
+  <label class="tsel">Charades timer <select id="tsec"><option value="30">30 s</option><option value="45">45 s</option><option value="60">60 s</option></select></label>
+</div>
+<div class="row">
+  <button class="go" id="startBtn">Start the game</button>
+  <button class="ghost" id="editBtn">Edit questions</button>
+  <button class="ghost" data-fs>Full screen</button>
+</div>
+<p class="note">Words from On Screen 1 Units 3–4 and winter. Change anything in Edit questions.</p>
+<p class="note" id="startMsg"></p>
+</section>
+
+<section id="game" class="screen">
+<style>
+#game{flex-direction:column;height:100dvh;padding:max(10px,calc(var(--u)*.9));gap:max(8px,calc(var(--u)*.8))}
+.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.bar h2{font-size:max(20px,calc(var(--u)*2.6));flex:1}
+.bar .ghost{min-height:max(40px,calc(var(--u)*3.4));padding:4px max(14px,calc(var(--u)*1.1));font-size:max(14px,calc(var(--u)*1.25))}.bar [hidden]{display:none}
+.prog{color:var(--mute);font-weight:800;white-space:nowrap;font-size:max(14px,calc(var(--u)*1.35))}
+.arena{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,3.3fr) minmax(0,1fr);gap:max(10px,calc(var(--u)*1));min-height:0}
+.team{background:var(--card);border-radius:22px;border:4px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:12px;text-align:center;transition:transform .25s,box-shadow .25s,border-color .25s}
+.team .nm{font:800 max(18px,calc(var(--u)*2.6)) "Baloo 2",sans-serif;overflow-wrap:anywhere;line-height:1.1}
+.team .sc{font:800 max(48px,calc(var(--u)*9.5)) "Baloo 2",sans-serif;line-height:1}
+.t0 .nm,.t0 .sc{color:var(--a)}.t1 .nm,.t1 .sc{color:var(--b)}
+.adj{display:flex;gap:8px}.adj button{width:max(44px,calc(var(--u)*3.8));min-height:max(44px,calc(var(--u)*3.6));background:var(--bg);font-weight:800;font-size:max(20px,calc(var(--u)*2))}
+.tag{font-weight:800;font-size:max(13px,calc(var(--u)*1.35));padding:4px 14px;border-radius:999px;color:#fff;visibility:hidden}
+.t0 .tag{background:var(--a)}.t1 .tag{background:var(--b)}
+.team.act .tag{visibility:visible}
+.t0.act{border-color:var(--a);box-shadow:0 0 0 7px color-mix(in srgb,var(--a) 28%,transparent)}
+.t1.act{border-color:var(--b);box-shadow:0 0 0 7px color-mix(in srgb,var(--b) 28%,transparent)}
+.stage{background:var(--card);border-radius:22px;padding:max(12px,calc(var(--u)*1.8));display:flex;flex-direction:column;gap:10px;min-height:0;overflow:auto}
+#board{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:clamp(10px,2vh,22px);text-align:center}
+#board.fit{flex:1 0 auto}
+.q.sm{font-size:max(20px,calc(var(--u)*3.1))}
+.q{font:800 max(22px,calc(var(--u)*3.6)) "Baloo 2",sans-serif;line-height:1.15;max-width:24ch;text-wrap:balance;margin:0}
+.gap{display:inline-block;min-width:3ch;border-bottom:5px solid var(--gold);color:var(--b)}
+.hint{color:var(--mute);font-weight:800;font-size:max(16px,calc(var(--u)*1.8));margin:0}
+.pat{display:flex;gap:.35em;flex-wrap:wrap;justify-content:center;font:800 max(22px,calc(var(--u)*3.2)) "Baloo 2",sans-serif;color:var(--mute)}
+.pat span{min-width:1ch}.pat .sp{width:.8em}.pat .rv{color:var(--ink)}
+.intro .big{font-size:max(40px,calc(var(--u)*7))}
+.clist{list-style:none;margin:0;padding:0;display:grid;gap:max(8px,calc(var(--u)*.7));width:min(calc(var(--u)*72),100%);text-align:start}
+.clist li{display:flex;gap:14px;align-items:baseline;padding:6px 16px;border-radius:16px;background:var(--bg);font:800 max(18px,calc(var(--u)*2.5)) "Baloo 2",sans-serif;line-height:1.2;opacity:.6}
+.clist li.now{opacity:1;outline:3px solid var(--gold)}
+.clist li b{flex:none;font-size:.6em;color:#3a2600;background:var(--gold);border-radius:999px;padding:2px 10px;font-family:Nunito,sans-serif}
+.ans{display:flex;align-items:center;gap:12px;border:4px solid var(--line);border-radius:18px;padding:6px 14px;min-height:max(56px,calc(var(--u)*6.6))}
+.ans[hidden]{display:none}
+.ans .who{font-weight:800;font-size:max(14px,calc(var(--u)*1.4));white-space:nowrap;color:#fff;padding:4px 12px;border-radius:999px;background:var(--mute)}
+.ans .txt{flex:1;font:800 max(24px,calc(var(--u)*4)) "Baloo 2",sans-serif;letter-spacing:.06em;overflow-wrap:anywhere;text-align:start}
+.ans .txt:empty::before{content:"Type here";color:var(--mute);font-weight:600;letter-spacing:0;font-size:.55em}
+.tm{flex:none;min-width:2.2em;text-align:center;font:800 max(22px,calc(var(--u)*3.3)) "Baloo 2",sans-serif;padding:0 10px;border-radius:14px;background:var(--bg);color:var(--ink)}.tm[hidden]{display:none}.tm.low{background:var(--a);color:#fff}
+.ans.c0{border-color:var(--a)}.ans.c0 .who{background:var(--a)}.ans.c1{border-color:var(--b)}.ans.c1 .who{background:var(--b)}
+.msg{min-height:1.4em;text-align:center;font-weight:800;font-size:max(16px,calc(var(--u)*2.1));margin:0}
+.msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}
+.ctrl{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.ctrl .ghost{font-size:max(15px,calc(var(--u)*1.6));min-height:max(44px,calc(var(--u)*4))}
+.slip{width:max(110px,calc(var(--u)*14));aspect-ratio:1;display:grid;place-items:center;background:var(--gold);color:#3a2600;border-radius:24px;font:800 clamp(64px,8vw,120px) "Baloo 2",sans-serif;box-shadow:0 8px 0 #c98d00;transform:rotate(-4deg)}.slip{font-size:max(60px,calc(var(--u)*9))}
+.clock{position:relative;width:max(170px,calc(var(--u)*22));aspect-ratio:1}
+.clock svg{width:100%;height:100%;transform:rotate(-90deg)}
+.clock circle{fill:none;stroke-width:14}.clock .tr{stroke:var(--line)}.clock .fg{stroke:var(--b);stroke-linecap:round;transition:stroke-dashoffset 1s linear}
+.clock.low .fg{stroke:var(--a)}
+.clock span{position:absolute;inset:0;display:grid;place-items:center;font:800 max(60px,calc(var(--u)*8.5)) "Baloo 2",sans-serif}
+.clock.low span{color:var(--a)}
+.reveal{font:800 max(44px,calc(var(--u)*7)) "Baloo 2",sans-serif;color:var(--b)}
+@media(max-height:620px) and (min-width:761px){.stage{padding:10px;gap:6px}#board{gap:6px}.ans{min-height:48px;padding:2px 12px}.ctrl .ghost,.ctrl .go{min-height:40px;padding-block:4px}}
+@media(max-width:760px){.bar h2{flex-basis:100%}#game{height:auto}.arena{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.stage{grid-column:1/-1;order:3;min-height:60vh}.team .sc{font-size:54px}.team.act{transform:none}}
+</style>
+<div class="bar">
+  <h2 id="rTitle"></h2><span class="prog" id="prog"></span>
+  <button class="ghost" data-fs>Full screen</button>
+  <button class="ghost" data-a="reveal" id="revBtn" hidden>Show answer</button>
+  <button class="ghost" data-a="skipround">Skip round</button>
+  <button class="ghost" data-a="exit">Exit</button>
+</div>
+<div class="arena">
+  <div class="team t0" id="t0"><span class="tag"></span><div class="nm"></div><div class="sc">0</div><div class="adj"><button data-adj="0,-1" aria-label="Team 1 minus one">−</button><button data-adj="0,1" aria-label="Team 1 plus one">+</button></div></div>
+  <div class="stage">
+    <div id="board"></div>
+    <div class="ans" id="ans" hidden><span class="who" id="who"></span><span class="txt" id="txt"></span><span class="tm" id="tm" hidden></span></div>
+    <p class="msg" id="msg"></p>
+    <div class="ctrl" id="ctrl"></div>
+  </div>
+  <div class="team t1" id="t1"><span class="tag"></span><div class="nm"></div><div class="sc">0</div><div class="adj"><button data-adj="1,-1" aria-label="Team 2 minus one">−</button><button data-adj="1,1" aria-label="Team 2 plus one">+</button></div></div>
+</div>
+
+<style>
+.kb{display:grid;gap:max(5px,calc(var(--u)*.5));user-select:none;transition:opacity .2s}
+.kb.off{opacity:.35;pointer-events:none}.kb[hidden]{display:none}
+.kr{display:flex;gap:max(4px,calc(var(--u)*.6));justify-content:center}
+.k{flex:1 1 0;max-width:calc(var(--u)*8.4);min-height:0;height:max(36px,calc(var(--u)*3.7));background:var(--key);border:2px solid var(--line);border-bottom-width:6px;font:800 max(17px,calc(var(--u)*2.3)) "Baloo 2",sans-serif;border-radius:12px;padding:0;border-bottom-width:max(4px,calc(var(--u)*.4))}
+.k:active{transform:translateY(3px);border-bottom-width:3px}
+.k.w{max-width:calc(var(--u)*16);flex-grow:2;font-size:max(14px,calc(var(--u)*1.7))}.k.sp{max-width:calc(var(--u)*44);flex-grow:6}
+.k.en{background:var(--gold);color:#3a2600;border-color:#c98d00}
+</style>
+<div class="kb off" id="kb"></div>
+</section>
+
+<section id="end" class="screen">
+<style>
+#end{flex-direction:column;align-items:center;justify-content:center;gap:22px;text-align:center;padding:24px;position:relative;overflow:hidden}
+#winner{font-size:clamp(52px,9vw,130px)}
+.final{display:flex;gap:clamp(14px,4vw,60px);flex-wrap:wrap;justify-content:center}
+.final div{background:var(--card);border-radius:22px;padding:14px 32px;border:4px solid var(--line);font-weight:800;font-size:clamp(18px,1.8vw,26px)}
+.final .sc{font:800 clamp(52px,7vw,104px) "Baloo 2",sans-serif;line-height:1}
+.flake{position:absolute;top:-24px;width:14px;height:14px;border-radius:4px;animation:fall linear infinite;pointer-events:none}
+@keyframes fall{to{transform:translateY(112vh) rotate(540deg)}}
+</style>
+<p class="sub" id="endSub">And the winner is…</p>
+<h1 id="winner"></h1>
+<div class="final" id="final"></div>
+<div class="row"><button class="go" id="againBtn">Play again</button><button class="ghost" id="homeBtn">Back to start</button></div>
+</section>
+
+<div id="ed" class="ov" hidden>
+<style>
+.ov{position:fixed;inset:0;background:#0009;display:grid;place-items:center;padding:12px;z-index:5}
+.ov[hidden]{display:none}
+.panel{background:var(--card);border-radius:22px;width:min(1000px,100%);max-height:94dvh;overflow:auto;padding:clamp(14px,2vw,26px);display:grid;gap:14px}
+.panel h2{font-size:34px}
+.panel label{display:grid;gap:6px;font-weight:800}
+.panel label span{color:var(--mute);font-weight:600;font-size:15px}
+.panel textarea{width:100%;min-height:170px;font:16px/1.5 Nunito,system-ui,sans-serif;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical}
+</style>
+<div class="panel" role="dialog" aria-modal="true" aria-labelledby="edT">
+  <h2 id="edT">Edit questions</h2>
+  <p class="sub">One question per line. Parts are separated with |. More than one correct answer: separate them with /. Saved on this device only.</p>
+  <div id="edFields" style="display:grid;gap:14px"></div>
+  <p class="msg" id="edMsg"></p>
+  <div class="row"><button class="go" id="edSave">Save</button><button class="ghost" id="edReset">Restore built-in questions</button><button class="ghost" id="edClose">Close</button></div>
+</div>
+</div>
+
+<script>
+{
+const ROUNDS=[
+  {id:'riddles',type:'clues',title:'Guess the word',how:'Three clues, one by one. Guess early for more points: 10, 7, 4.',fmt:'clue 1 | clue 2 | clue 3 | ANSWER / other answer',unit:'words'},
+  {id:'cross1',type:'cross',title:'Winter crossword',how:'Choose a clue and write the word. 10 points each.',fmt:'WORD | clue',unit:'words'},
+  {id:'charades',type:'charades',title:'Charades',how:'The captain shows the word with no talking. The team guesses in English. 10 points each.',fmt:'one word per line, in the order of the paper slips',unit:'slips'},
+  {id:'translate',type:'gap',pts:10,title:'Translate it!',how:'Write the word in English. 10 points each.',fmt:'Ukrainian word | English answer / other answer',unit:'words'},
+  {id:'cross2',type:'cross',title:'People crossword',how:'Choose a clue and write the word. 10 points each.',fmt:'WORD | clue',unit:'words'}
+];
+const SAMPLE={
+riddles:`It's a kind of transport. It's very long. | It goes from station to station. | It runs on rails. You wait for it on the platform. | TRAIN
+It's water, but it isn't the sea. | There's land all around it. You can swim and fish in it. | Synevyr in the Carpathians is a famous one. | LAKE
+You can ride it to school. | It's got two wheels, but no engine. | You push the pedals with your feet. | BIKE / BICYCLE
+It's a very big place. It's hot in the day and cold at night. | There's almost no water and almost no rain. | There's sand everywhere, and camels live there. | DESERT
+Shops and cafés need this person. | This person goes into a shop or a café. | This person buys things and pays money. | CUSTOMER / CLIENT / SHOPPER / BUYER
+It's green in summer and white in winter. | Bears, wolves and foxes live there. | There are lots and lots of trees. | FOREST / WOOD / WOODS
+Everybody waits for it all year. | There's no school and no work. | You can travel, go to the sea or visit your grandma. Winter ___s start soon! | HOLIDAY / HOLIDAYS / VACATION
+You pay money for it, but it doesn't become yours. | People do it with flats, cars and bikes. | On holiday we can ___ a bike for a day. | RENT / HIRE
+It's a very big and beautiful building. | It's got lots of rooms, gold and a big garden. | Buckingham ___ in London is the King's home. | PALACE
+You wear it to a wedding or an important meeting. | It's got two parts: a jacket and trousers. | Men often wear it with a shirt and a tie. | SUIT`,
+cross1:`SNOWMAN | You make him from snow. He's got a carrot nose.
+GLOVES | You wear them on your hands when it's cold.
+CANDLE | It gives light. There's a small fire on top.
+STAR | It shines at night. There's one on top of the Christmas tree.
+BELL | It rings: ding-dong!
+CHILLY | A bit cold.
+FEBRUARY | The second month of the year.
+TEMPERATURE | It's −5°C today. The ___ is low.`,
+charades:`bike
+sleep
+guitar
+snowball
+swim
+telephone
+piano
+drive a car
+ice cream
+scarf`,
+translate:`дідусь | GRANDFATHER / GRANDAD / GRANDPA
+вуса | MOUSTACHE / MUSTACHE
+пасажир | PASSENGER
+спідниця | SKIRT
+шкарпетки | SOCKS
+ремінь | BELT
+пагорб | HILL
+квиток | TICKET
+пальто | COAT
+місцевий ринок | LOCAL MARKET`,
+cross2:`BREAKFAST | The first meal of the day.
+HOMEWORK | Your teacher gives it. You do it at home.
+SHOWER | You have one in the bathroom to wash.
+LUNCH | The meal in the middle of the day.
+BEARD | Hair on a man's chin and face.
+HEART | It's in your chest. It goes boom-boom.
+BRAIN | You think with it. It's in your head.
+UNCLE | Your mum's or dad's brother.`
+};
+
+/* simple class lock: keeps casual visitors out of the public page (not real security) */
+const PASS='3zwfc59eqq';
+const hash=(str,seed=7)=>{let h1=0xdeadbeef^seed,h2=0x41c6ce57^seed;for(let i=0,ch;i<str.length;i++){ch=str.charCodeAt(i);h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677)}h1=Math.imul(h1^(h1>>>16),2246822507);h1^=Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507);h2^=Math.imul(h1^(h1>>>13),3266489909);return (4294967296*(2097151&h2)+(h1>>>0)).toString(36)};
+{let ok=false;try{ok=localStorage.getItem('winter-word-battle-lock')===PASS}catch(e){}
+ const lk=document.getElementById('lock');if(!ok){lk.hidden=false;setTimeout(()=>document.getElementById('pw').focus(),50)}
+ const tryPw=()=>{const f=document.getElementById('pw');
+   if(hash(f.value.trim().toLowerCase())===PASS){try{localStorage.setItem('winter-word-battle-lock',PASS)}catch(e){}lk.hidden=true}
+   else{document.getElementById('pwMsg').textContent='Wrong password. Try again.';f.value=''}};
+ document.getElementById('pwBtn').addEventListener('click',tryPw);
+ document.getElementById('pw').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();tryPw()}})}
+
+const KEY='winter-word-battle-v2';
+let saved={};try{saved=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+const texts=Object.assign({},SAMPLE,saved.texts||{});
+const S={names:saved.names||['Snowflakes','Penguins'],on:saved.on||ROUNDS.map(r=>r.id),timer:saved.timer||60,atimer:saved.atimer??30,at:0,aiv:0,akey:'',score:[0,0],plan:[],ri:0,qi:0,first:0,turn:0,phase:'intro',input:'',hints:0,clue:0,tried:false,sel:-1,done:{},msg:'',mcls:'',sound:true,t:0,iv:0};
+const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify({texts,names:S.names,on:S.on,timer:S.timer,atimer:S.atimer}))}catch(e){}};
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s).toUpperCase().replace(/[’‘`]/g,"'").replace(/[^A-Z' ]/g,' ').replace(/\s+/g,' ').trim();
+const flat=s=>norm(s).replace(/[ ']/g,'');
+const R0=id=>ROUNDS.find(r=>r.id===id);
+function parse(id){
+  const type=R0(id).type;
+  return (texts[id]||'').split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{
+    const p=l.split('|').map(x=>x.trim());
+    if(type==='charades')return p[0]?{word:p[0],ans:[p[0]]}:null;
+    if(type==='cross'){const w=flat(p[0]);return w.length>1?{w,clue:p[1]||'?'}:null}
+    const ans=(p.length>1?p[p.length-1]:'').split('/').map(norm).filter(Boolean);
+    if(!ans.length)return null;
+    if(type==='clues')return {clues:p.slice(0,-1).filter(Boolean).slice(0,3),ans};
+    return {q:p[0],ans};
+  }).filter(Boolean);
+}
+
+//GEN-START
+function build(items){
+  const N=48,G=[...Array(N)].map(()=>Array(N).fill(null)),placed=[],skipped=[];
+  const at=(r,c)=>r>=0&&c>=0&&r<N&&c<N?G[r][c]:null;
+  const fits=(w,r,c,d)=>{const dr=d,dc=1-d;let cross=0;
+    if(r<0||c<0||r+dr*(w.length-1)>=N||c+dc*(w.length-1)>=N)return -1;
+    if(at(r-dr,c-dc)||at(r+dr*w.length,c+dc*w.length))return -1;
+    for(let i=0;i<w.length;i++){const y=r+dr*i,x=c+dc*i,g=G[y][x];
+      if(g){if(g.ch!==w[i]||(d?g.v:g.h))return -1;cross++}
+      else if(at(y+dc,x+dr)||at(y-dc,x-dr))return -1}
+    return cross};
+  const put=(it,r,c,d)=>{for(let i=0;i<it.w.length;i++){const y=r+d*i,x=c+(1-d)*i;G[y][x]=G[y][x]||{ch:it.w[i]};G[y][x][d?'v':'h']=1}placed.push({...it,r,c,d})};
+  const seen=new Set();
+  [...items].sort((x,y)=>y.w.length-x.w.length).forEach(it=>{
+    if(seen.has(it.w))return;seen.add(it.w);
+    if(!placed.length){put(it,N>>1,(N-it.w.length)>>1,0);return}
+    let best=null;const nd=[0,0];placed.forEach(p=>nd[p.d]++);
+    for(const p of placed)for(let i=0;i<p.w.length;i++)for(let j=0;j<it.w.length;j++){
+      if(p.w[i]!==it.w[j])continue;
+      const d=1-p.d,y=p.r+p.d*i,x=p.c+(1-p.d)*i,r=y-d*j,c=x-(1-d)*j,s=fits(it.w,r,c,d);
+      if(s<1)continue;
+      const sc=s*100-Math.abs(r-N/2)-Math.abs(c-N/2)-nd[d]*8;
+      if(!best||sc>best.sc)best={r,c,d,sc}}
+    best?put(it,best.r,best.c,best.d):skipped.push(it.w)});
+  let r0=N,c0=N,r1=0,c1=0;
+  placed.forEach(p=>{r0=Math.min(r0,p.r);c0=Math.min(c0,p.c);r1=Math.max(r1,p.r+p.d*(p.w.length-1));c1=Math.max(c1,p.c+(1-p.d)*(p.w.length-1))});
+  placed.forEach(p=>{p.r-=r0;p.c-=c0});
+  const starts=[...new Set(placed.map(p=>p.r*100+p.c))].sort((a,b)=>a-b);
+  placed.forEach(p=>{p.n=starts.indexOf(p.r*100+p.c)+1;p.ans=[p.w]});
+  placed.sort((a,b)=>a.d-b.d||a.n-b.n);
+  return {R:r1-r0+1,C:c1-c0+1,words:placed,skipped};
+}
+//GEN-END
+const load=id=>R0(id).type==='cross'?build(parse(id)):parse(id);
+const count=(id,it)=>R0(id).type==='cross'?it.words.length:it.length;
+
+/* progress survives a refresh */
+const GKEY='winter-word-battle-game-v1';
+function saveGame(){try{if(!$('#game').classList.contains('on'))return;
+  localStorage.setItem(GKEY,JSON.stringify({ids:S.plan.map(p=>p.id),score:S.score,names:S.names,ri:S.ri,qi:S.qi,first:S.first,turn:S.turn,phase:S.phase,clue:S.clue,hints:S.hints,tried:S.tried,sel:S.sel,done:S.done,input:S.input,msg:S.msg,mcls:S.mcls}))}catch(e){}}
+function clearGame(){try{localStorage.removeItem(GKEY)}catch(e){}}
+function resume(){let g;try{g=JSON.parse(localStorage.getItem(GKEY))}catch(e){}
+  if(!g||!Array.isArray(g.ids))return false;
+  const plan=g.ids.map(id=>R0(id)).filter(Boolean).map(r=>({...r,items:load(r.id)})).filter(p=>count(p.id,p.items));
+  if(!plan.length||g.ri>=plan.length)return false;
+  Object.assign(S,{plan,score:g.score,names:g.names,ri:g.ri,qi:g.qi,first:g.first,turn:g.turn,phase:g.phase,clue:g.clue,hints:g.hints,tried:g.tried,sel:g.sel,done:g.done||{},input:g.input||'',msg:g.msg||'',mcls:g.mcls||''});
+  const n=items().length;if(round().type!=='cross'&&S.qi>=n)S.qi=n-1;
+  if(round().type==='cross'&&S.sel>=n){S.sel=-1;S.phase='pick'}
+  if(S.phase==='timing'){S.phase='ready';S.msg='The page was reloaded: start this slip again.';S.mcls='bad'}
+  show('game');render();return true}
+
+/* sound */
+let ac=null;
+const beep=(f,d=.15,t=0)=>{if(!S.sound)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain(),t0=ac.currentTime+t;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.25,t0);g.gain.exponentialRampToValueAtTime(.001,t0+d);o.connect(g).connect(ac.destination);o.start(t0);o.stop(t0+d)}catch(e){}};
+const buzz=()=>{beep(150,.7);beep(110,.7,.05)};
+
+/* start screen */
+function renderPick(){
+  $('#roundPick').innerHTML=ROUNDS.map((r,i)=>{const n=count(r.id,load(r.id));
+    return `<label class="${n?'':'empty'}"><input type="checkbox" value="${r.id}" ${S.on.includes(r.id)?'checked':''}><b>${i+1}</b><span>${esc(r.title)}<small>${n?`${n} ${r.unit}`:'No lines yet: add them in Edit questions'}</small></span></label>`}).join('');
+}
+$('#n0').value=S.names[0];$('#n1').value=S.names[1];$('#tsec').value=String(S.timer);$('#asec').value=String(S.atimer);
+$('#roundPick').addEventListener('change',()=>{S.on=[...document.querySelectorAll('#roundPick input:checked')].map(i=>i.value);persist()});
+$('#tsec').addEventListener('change',e=>{S.timer=+e.target.value;persist()});
+$('#asec').addEventListener('change',e=>{S.atimer=+e.target.value;persist()});
+
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id))}
+function startGame(){
+  stopClock();
+  S.names=[$('#n0').value.trim()||'Team 1',$('#n1').value.trim()||'Team 2'];persist();
+  S.plan=ROUNDS.filter(r=>S.on.includes(r.id)).map(r=>({...r,items:load(r.id)})).filter(p=>count(p.id,p.items));
+  if(!S.plan.length){$('#startMsg').textContent='Choose at least one round with questions.';return}
+  $('#startMsg').textContent='';S.score=[0,0];S.ri=0;S.first=0;show('game');intro();
+}
+const round=()=>S.plan[S.ri];
+const items=()=>round().type==='cross'?round().items.words:round().items;
+const cur=()=>round().type==='cross'?items()[S.sel]:items()[S.qi];
+const live=()=>S.phase==='answer'||S.phase==='steal';
+const say=(m,c='')=>{S.msg=m;S.mcls=c};
+const CL=[10,7,4];
+function pts(){const R=round();if(R.type==='clues')return CL[S.clue];
+  const base=R.pts||10,cost=base>10?5:3;return Math.max(base-cost*S.hints,Math.round(base*.4))}
+const hintCost=()=>(round().pts||10)>10?5:3;
+
+function intro(){stopClock();S.phase='intro';S.qi=0;S.sel=-1;S.done={};S.turn=S.first;S.input='';say('');render()}
+function begin(){const t=round().type;
+  if(t==='cross'){S.phase='pick';S.sel=-1;S.turn=S.first;say(`${S.names[S.turn]}, choose a clue!`)}
+  else if(t==='charades'){S.phase='ready';S.turn=S.first;say('')}
+  else newQ();render()}
+function newQ(){S.input='';S.hints=0;S.clue=0;S.tried=false;S.turn=S.first;S.phase='answer';say('')}
+function check(){
+  if(!live()||!flat(S.input))return;
+  const c=cur(),ok=c.ans.some(a=>flat(a)===flat(S.input));
+  S.tried=true;
+  if(ok){const p=pts();S.score[S.turn]+=p;say(`Correct! +${p} for ${S.names[S.turn]}`,'ok');finish(S.turn)}
+  else miss('Not quite!')
+  render();
+}
+function miss(pre){
+  S.tried=true;S.input='';
+  const other=S.names[1-S.turn];
+  if(round().type==='clues'&&S.clue<lastClue()){S.clue++;S.turn=1-S.turn;S.phase='answer';say(`${pre} Clue ${S.clue+1} for ${other}: ${CL[S.clue]} points.`,'bad');return}
+  if(S.phase==='answer'){S.phase='steal';S.turn=1-S.turn;say(`${pre} ${other} can steal for ${pts()} points.`,'bad');return}
+  reveal();
+}
+const lastClue=()=>Math.min(2,cur().clues.length-1);
+function nextClue(){if(S.phase!=='answer'||round().type!=='clues'||S.clue>=lastClue())return;S.clue++;S.input='';say(`Clue ${S.clue+1} for ${S.names[S.turn]}: now ${CL[S.clue]} points.`)}
+function reveal(){say(`The answer is ${cur().ans[0]}`,'bad');finish('r')}
+function finish(who){S.phase='done';if(round().type==='cross')S.done[S.sel]=who}
+function next(){
+  stopClock();S.first=1-S.first;const t=round().type;
+  if(t==='cross'){
+    if(Object.keys(S.done).length>=items().length)return endRound();
+    S.phase='pick';S.sel=-1;S.turn=S.first;S.input='';say(`${S.names[S.turn]}, choose a clue!`);
+  }else{S.qi++;if(S.qi>=items().length)return endRound();
+    if(t==='charades'){S.phase='ready';S.turn=S.first;say('')}else newQ()}
+  render();
+}
+function endRound(){stopClock();S.ri++;if(S.ri>=S.plan.length){clearGame();showEnd()}else intro()}
+
+/* answer timer (Guess the word, Translate it!) */
+function stopAns(){clearInterval(S.aiv);S.aiv=0;S.akey=''}
+function armAns(){
+  const t=round().type,on=S.atimer>0&&(t==='clues'||t==='gap')&&live();
+  if(!on){stopAns();$('#tm').hidden=true;return}
+  const k=[S.ri,S.qi,S.clue,S.turn,S.phase].join('|');
+  if(k===S.akey){showAns();return}
+  stopAns();S.akey=k;S.at=S.atimer;showAns();
+  S.aiv=setInterval(()=>{S.at--;showAns();if(S.at<=5&&S.at>0)beep(660,.08);
+    if(S.at<=0){stopAns();buzz();if(live()){miss("Time's up!");render()}}},1000);
+}
+function showAns(){const m=$('#tm');m.hidden=false;m.textContent=S.at;m.classList.toggle('low',S.at<=5)}
+
+/* charades clock */
+function stopClock(){clearInterval(S.iv);S.iv=0;stopAns()}
+function startClock(){S.phase='timing';S.t=S.timer;say('');render();
+  S.iv=setInterval(()=>{S.t--;tick();if(S.t<=5&&S.t>0)beep(660,.08);if(S.t<=0){stopClock();buzz();say("Time's up!",'bad');finish('r');render()}},1000)}
+function tick(){const c=$('.clock');if(!c)return;const f=S.t/S.timer,L=2*Math.PI*90;
+  c.querySelector('span').textContent=S.t;c.querySelector('.fg').style.strokeDashoffset=L*(1-f);c.classList.toggle('low',S.t<=10)}
+function guessed(){if(S.phase!=='timing')return;stopClock();S.score[S.turn]+=10;say(`Correct! +10 for ${S.names[S.turn]}`,'ok');finish(S.turn);render()}
+function giveUp(){if(S.phase!=='timing')return;stopClock();say('No points this time.','bad');finish('r');render()}
+
+/* rendering */
+function pattern(){const a=cur().ans[0];let k=0;const all=S.phase==='done';
+  return `<div class="pat">${[...a].map(ch=>{if(ch===' ')return '<span class="sp"></span>';if(ch==="'")return '<span class="rv">\'</span>';k++;return k<=S.hints||all?`<span class="rv">${esc(ch)}</span>`:'<span>_</span>'}).join('')}</div>`}
+function gridHTML(cw){
+  const cells={},hk={};
+  cw.words.forEach((p,i)=>{for(let k=0;k<p.w.length;k++){const key=(p.r+p.d*k)+','+(p.c+(1-p.d)*k);(cells[key]=cells[key]||{ch:p.w[k],ws:[]}).ws.push(i);if(!k)cells[key].n=p.n}});
+  if(S.sel>=0&&live()){const p=cw.words[S.sel];for(let k=0;k<S.hints;k++)hk[(p.r+p.d*k)+','+(p.c+(1-p.d)*k)]=p.w[k]}
+  let h=`<div class="cw" data-r="${cw.R}" data-c="${cw.C}" style="grid-template-columns:repeat(${cw.C},var(--cs))">`;
+  for(let r=0;r<cw.R;r++)for(let c=0;c<cw.C;c++){const x=cells[r+','+c];
+    if(!x){h+='<span class="cell x"></span>';continue}
+    const owners=x.ws.map(i=>S.done[i]).filter(v=>v!==undefined),own=owners.find(v=>v!=='r')??owners[0];
+    const cls=(own===undefined?'':own==='r'?' sr':' s'+own)+(x.ws.includes(S.sel)?' sel':'');
+    h+=`<button class="cell${cls}" data-cell="${x.ws.join(' ')}">${x.n?`<i>${x.n}</i>`:''}${own!==undefined?x.ch:hk[r+','+c]?`<em>${hk[r+','+c]}</em>`:''}</button>`}
+  return h+'</div>';
+}
+function stripHTML(cw,p){
+  const known={};cw.words.forEach((q,i)=>{if(S.done[i]===undefined)return;for(let k=0;k<q.w.length;k++)known[(q.r+q.d*k)+','+(q.c+(1-q.d)*k)]=1});
+  return `<div class="strip" data-n="${p.w.length}">${[...p.w].map((ch,k)=>{const key=(p.r+p.d*k)+','+(p.c+(1-p.d)*k);
+    return k<S.hints?`<span class="h">${ch}</span>`:known[key]?`<span class="k">${ch}</span>`:'<span></span>'}).join('')}</div>`;
+}
+const uPx=()=>Math.min(innerWidth/100,innerHeight*1.778/100);
+function sizeStrip(){const st=$('.strip');if(!st)return;const n=+st.dataset.n,w=$('#board').clientWidth;
+  st.style.setProperty('--bs',Math.max(28,Math.floor(Math.min(uPx()*6.5,(w-(n-1)*8)/n)))+'px')}
+function cluesHTML(cw){
+  const li=d=>cw.words.map((p,i)=>p.d!==d?'':`<button class="clue${S.done[i]!==undefined?' done d'+S.done[i]:''}${i===S.sel?' on':''}" data-clue="${i}"><b>${p.n}</b><span>${esc(p.clue)} <small>(${p.w.length})</small></span></button>`).join('');
+  return `<div class="clues"><h3>Across →</h3>${li(0)}<h3>Down ↓</h3>${li(1)}</div>`;
+}
+function boardHTML(){
+  const R=round(),n=items().length;
+  if(S.phase==='intro')return `<div class="intro"><p class="sub">Round ${S.ri+1} of ${S.plan.length}</p><h2 class="big">${esc(R.title)}</h2></div><p class="hint">${esc(R.how)}<br>${n} ${R.unit}. ${esc(S.names[S.first])} goes first.</p><button class="go" data-a="begin">Start round</button>`;
+  if(R.type==='cross'){const p=items()[S.sel];
+    if(live())return `<p class="q sm">${esc(p.clue)}</p>${stripHTML(R.items,p)}`;
+    const side=S.phase==='pick'?cluesHTML(R.items):`<div class="clues one"><p class="sub">${p.n} ${p.d?'Down ↓':'Across →'} · ${p.w.length} letters</p><p class="q">${esc(p.clue)}</p></div>`;
+    return `<div class="cwrap">${gridHTML(R.items)}${side}</div>`}
+  const c=cur();
+  if(R.type==='charades'){
+    if(S.phase==='ready')return `<p class="sub">Captain of ${esc(S.names[S.turn])}, take slip</p><div class="slip">${S.qi+1}</div><p class="hint">Show the word with no talking. ${S.timer} seconds!</p>`;
+    if(S.phase==='timing'){const L=2*Math.PI*90;return `<p class="sub">Slip ${S.qi+1} · guessing: ${esc(S.names[S.turn])}</p><div class="clock${S.t<=10?' low':''}"><svg viewBox="0 0 200 200"><circle class="tr" cx="100" cy="100" r="90"/><circle class="fg" cx="100" cy="100" r="90" stroke-dasharray="${L}" stroke-dashoffset="${L*(1-S.t/S.timer)}"/></svg><span>${S.t}</span></div>`}
+    return `<p class="sub">Slip ${S.qi+1} was</p><div class="reveal">${esc(c.word)}</div>`}
+  if(R.type==='clues'){const k=S.phase==='done'?c.clues.length-1:Math.min(S.clue,c.clues.length-1);
+    return `<ol class="clist">${c.clues.slice(0,k+1).map((t,i)=>`<li class="${i===k&&live()?'now':''}"><b>${CL[i]}</b><span>${esc(t)}</span></li>`).join('')}</ol>${pattern()}`}
+  const fill=S.phase==='done'?esc(c.ans[0].toLowerCase()):'&nbsp;',q=esc(c.q);
+  return `<p class="q">${/_{2,}/.test(q)?q.replace(/_{2,}/,`<span class="gap">${fill}</span>`):q}</p>${pattern()}`;
+}
+function ctrlHTML(){
+  const t=round().type;
+  if(live()){let h='';
+    if(t==='cross'&&!S.tried)h+='<button class="ghost" data-a="back">← Back to clues</button>';
+    h+=t==='clues'?(S.phase==='answer'&&S.clue<lastClue()?`<button class="ghost" data-a="nextclue">Next clue (−3)</button>`:''):`<button class="ghost" data-a="hint">Hint (−${hintCost()})</button>`;
+    return h+'<button class="go" data-a="check">Check</button>'}
+  if(S.phase==='done')return '<button class="go" data-a="next">Next →</button>';
+  if(S.phase==='pick')return S.sel>=0?'<button class="go" data-a="answer">Answer this one</button>':'';
+  if(S.phase==='ready')return `<button class="go" data-a="clock">Start the ${S.timer}-second timer</button>`;
+  if(S.phase==='timing')return '<button class="ghost" data-a="giveup">✗ Give up</button><button class="go" data-a="guessed">✓ Guessed!</button>';
+  return '';
+}
+function render(){
+  const R=round(),n=items().length,t=R.type;
+  $('#rTitle').textContent=`Round ${S.ri+1}: ${R.title}`;
+  $('#prog').textContent=S.phase==='intro'?`${S.plan.length} rounds`:t==='cross'?`${Object.keys(S.done).length} / ${n} solved`:t==='charades'?`Slip ${S.qi+1} / ${n}`:`${S.qi+1} / ${n}${live()?` · ${pts()} points`:''}`;
+  const actOn=live()||['pick','ready','timing'].includes(S.phase);
+  [0,1].forEach(k=>{const el=$('#t'+k);el.querySelector('.nm').textContent=S.names[k];el.querySelector('.sc').textContent=S.score[k];
+    el.querySelector('.tag').textContent=S.phase==='steal'?'Steal!':'Your turn';el.classList.toggle('act',actOn&&S.turn===k)});
+  $('#board').innerHTML=boardHTML();$('#board').classList.toggle('fit',t!=='cross'||S.phase==='intro'||live());
+  const showAns=t!=='charades'&&(live()||S.phase==='done');
+  $('#ans').hidden=!showAns;$('#ans').className='ans'+(live()?' c'+S.turn:'');
+  $('#who').textContent=live()?S.names[S.turn]:'Answer';
+  $('#txt').textContent=showAns?(S.phase==='done'?cur().ans[0]:S.input):'';
+  $('#msg').textContent=S.msg;$('#msg').className='msg '+S.mcls;
+  $('#ctrl').innerHTML=ctrlHTML();$('#revBtn').hidden=!live();armAns();
+  $('#kb').classList.toggle('off',!live());$('#kb').hidden=t==='charades'||(t==='cross'&&!live());
+  sizeCw();sizeStrip();saveGame();
+}
+function sizeCw(){const g=$('.cw');if(!g)return;const bd=$('#board'),C=+g.dataset.c,R=+g.dataset.r;
+  const wide=bd.clientWidth>=640,cl=Math.min(uPx()*36,Math.max(260,bd.clientWidth*.4)),w=wide?bd.clientWidth-cl-28:bd.clientWidth;
+  const h=wide?bd.clientHeight-($('#ans').hidden?96:0):380;
+  g.style.setProperty('--cs',Math.max(22,Math.floor(Math.min((w-(C-1)*3)/C,(h-(R-1)*3)/R,uPx()*6)))+'px')}
+const ro=new ResizeObserver(()=>{sizeCw();sizeStrip()});ro.observe($('#board'));
+
+/* keyboard */
+const ROWS=['QWERTYUIOP','ASDFGHJKL','ZXCVBNM'];
+$('#kb').innerHTML=ROWS.map((r,i)=>`<div class="kr">${i===2?'<button class="k w" data-k="DEL">Delete</button>':''}${[...r].map(ch=>`<button class="k" data-k="${ch}">${ch}</button>`).join('')}${i===2?'<button class="k w" data-k="\'">\'</button>':''}</div>`).join('')
+  +'<div class="kr"><button class="k w" data-k="CLR">Clear</button><button class="k sp" data-k=" ">Space</button><button class="k w en" data-k="ENT">Check</button></div>';
+function key(k){
+  if(k==='ENT'){if(S.phase==='done')next();else check();return}
+  if(!live())return;
+  if(k==='DEL')S.input=S.input.slice(0,-1);else if(k==='CLR')S.input='';
+  else if(S.input.length<24&&!(k===' '&&(!S.input||S.input.endsWith(' '))))S.input+=k;
+  $('#txt').textContent=S.input;saveGame();
+}
+
+/* events */
+let exitArm=0;
+$('#game').addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.k!==undefined)return key(t.dataset.k);
+  if(t.dataset.clue||t.dataset.cell){if(S.phase!=='pick')return;
+    const i=t.dataset.clue?+t.dataset.clue:t.dataset.cell.split(' ').map(Number).find(i=>S.done[i]===undefined);
+    if(i!==undefined&&S.done[i]===undefined){S.sel=i;render()}return}
+  if(t.dataset.adj){const [tm,d]=t.dataset.adj.split(',').map(Number);S.score[tm]+=d;render();return}
+  const a=t.dataset.a;
+  if(a==='begin')begin();else if(a==='check')check();else if(a==='next')next();
+  else if(a==='answer'){if(S.sel>=0){newQ();render()}}
+  else if(a==='back'){S.phase='pick';S.input='';S.hints=0;say(`${S.names[S.turn]}, choose a clue!`);render()}
+  else if(a==='nextclue'){nextClue();render()}
+  else if(a==='hint'){if(live()&&S.hints<flat(cur().ans[0]).length-1){S.hints++;render()}}
+  else if(a==='reveal'){if(live()){stopAns();reveal();render()}}
+  else if(a==='clock')startClock();else if(a==='guessed')guessed();else if(a==='giveup')giveUp();
+  else if(a==='skipround')endRound();
+  else if(a==='exit'){if(Date.now()-exitArm<3000){stopClock();clearGame();show('start');renderPick();t.textContent='Exit'}else{exitArm=Date.now();t.textContent='Tap again to exit';setTimeout(()=>t.textContent='Exit',3000)}}
+});
+document.addEventListener('keydown',e=>{
+  if(!$('#game').classList.contains('on')||!$('#ed').hidden||!$('#lock').hidden||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(e.key==='Enter'){e.preventDefault();key('ENT')}else if(e.key==='Backspace'){e.preventDefault();key('DEL')}
+  else if(e.key===' '){e.preventDefault();key(' ')}else if(e.key==="'")key("'");
+  else if(/^[a-z]$/i.test(e.key))key(e.key.toUpperCase());
+});
+document.querySelectorAll('[data-fs]').forEach(b=>b.addEventListener('click',()=>{try{const d=document;(d.fullscreenElement?d.exitFullscreen():d.documentElement.requestFullscreen())?.catch?.(()=>{})}catch(e){}}));
+$('#startBtn').addEventListener('click',startGame);
+
+/* end */
+function showEnd(){
+  const [a,b]=S.score,w=a===b?-1:a>b?0:1;
+  $('#endSub').textContent=w<0?'What a game!':'And the winner is…';
+  $('#winner').textContent=w<0?"It's a draw!":S.names[w];
+  $('#winner').style.color=w<0?'var(--ink)':w?'var(--b)':'var(--a)';
+  $('#final').innerHTML=[0,1].map(t=>`<div style="border-color:var(--${t?'b':'a'})">${esc(S.names[t])}<div class="sc" style="color:var(--${t?'b':'a'})">${S.score[t]}</div></div>`).join('');
+  const cols=['var(--a)','var(--b)','var(--gold)','#fff'];
+  $('#end').querySelectorAll('.flake').forEach(f=>f.remove());
+  for(let i=0;i<46;i++){const f=document.createElement('span');f.className='flake';f.style.cssText=`left:${Math.random()*100}%;background:${cols[i%4]};animation-duration:${3+Math.random()*4}s;animation-delay:${-Math.random()*6}s`;$('#end').appendChild(f)}
+  show('end');
+}
+$('#againBtn').addEventListener('click',startGame);
+$('#homeBtn').addEventListener('click',()=>{show('start');renderPick()});
+
+/* editor */
+const ed=$('#ed');
+function fillEd(src){$('#edFields').innerHTML=ROUNDS.map((r,i)=>`<label>${i+1}. ${esc(r.title)} <span>${esc(r.fmt)}</span><textarea id="tx-${r.id}" spellcheck="false" placeholder="${esc(r.fmt)}"></textarea></label>`).join('');ROUNDS.forEach(r=>$('#tx-'+r.id).value=src[r.id])}
+$('#editBtn').addEventListener('click',()=>{fillEd(texts);$('#edMsg').textContent='';ed.hidden=false});
+$('#edClose').addEventListener('click',()=>{ed.hidden=true;renderPick()});
+$('#edReset').addEventListener('click',()=>{fillEd(SAMPLE);$('#edMsg').className='msg';$('#edMsg').textContent='Built-in questions restored. Press Save to keep them.'});
+$('#edSave').addEventListener('click',()=>{
+  ROUNDS.forEach(r=>texts[r.id]=$('#tx-'+r.id).value);persist();renderPick();
+  const sk=['cross1','cross2'].flatMap(id=>build(parse(id)).skipped),m=$('#edMsg');
+  m.className='msg '+(sk.length?'bad':'ok');
+  m.textContent=sk.length?`Saved. These words don't fit in their crossword: ${sk.join(', ')}. Try words that share letters with the others.`:'Saved!';
+});
+renderPick();
+resume();
+}
+</script>
+<style>
+.cwrap{display:flex;gap:28px;align-items:center;justify-content:center;flex-wrap:nowrap;width:100%;flex:1;min-height:0}
+@media(max-width:760px){.cwrap{flex-wrap:wrap}}
+.cw{display:grid;gap:3px;flex:none}
+.cell{width:var(--cs);height:var(--cs);min-height:0;padding:0;position:relative;display:grid;place-items:center;font:800 calc(var(--cs)*.6) "Baloo 2",sans-serif;border-radius:7px;background:var(--bg);border:2px solid var(--line)}
+.cell.x{visibility:hidden}
+.cell i{position:absolute;top:0;left:4px;font:800 calc(var(--cs)*.27) Nunito,sans-serif;font-style:normal;color:var(--mute)}
+.cell em{font-style:normal;color:var(--gold)}
+.cell.s0{background:var(--a);border-color:var(--a);color:#fff}.cell.s1{background:var(--b);border-color:var(--b);color:#fff}.cell.sr{background:var(--mute);border-color:var(--mute);color:#fff}
+.cell.s0 i,.cell.s1 i,.cell.sr i{color:#fff}
+.cell.sel{border-color:var(--gold);box-shadow:inset 0 0 0 3px var(--gold)}
+.clues{flex:1 1 0;max-width:calc(var(--u)*36);display:grid;gap:4px;align-content:center;text-align:start}
+.clues h3{font-size:max(17px,calc(var(--u)*1.9));margin-top:2px}
+.clue{display:flex;gap:10px;align-items:center;text-align:start;background:var(--bg);padding:2px 10px;min-height:max(38px,calc(var(--u)*3.1));border-radius:12px;font-weight:800;font-size:max(14px,calc(var(--u)*1.5));line-height:1.2;border-left:6px solid transparent}
+.clue b{min-width:1.6em;font-family:"Baloo 2",sans-serif;font-size:1.2em}
+.clue small{color:var(--mute)}
+.clue.done{opacity:.6;text-decoration:line-through}.clue.d0{border-left-color:var(--a)}.clue.d1{border-left-color:var(--b)}.clue.dr{border-left-color:var(--mute)}
+.clues.one{gap:10px}.clues.one .q{font-size:max(22px,calc(var(--u)*3.2));max-width:none}
+.strip{display:flex;gap:8px;justify-content:center;flex-wrap:nowrap}
+.strip span{width:var(--bs,56px);height:calc(var(--bs,56px)*1.12);display:grid;place-items:center;border:3px solid var(--line);border-radius:12px;background:var(--bg);font:800 calc(var(--bs,56px)*.62) "Baloo 2",sans-serif}
+.strip .k{color:var(--mute)}.strip .h{background:var(--gold);border-color:#c98d00;color:#3a2600}
+.clue.on{box-shadow:0 0 0 3px var(--gold);background:color-mix(in srgb,var(--gold) 25%,var(--bg))}
+</style>
+</body>
+</html>
