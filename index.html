@@ -479,7 +479,7 @@ function pts(){const R=round();if(R.type==='clues')return cv()[S.clue];
 const hintCost=()=>(round().pts||10)>10?5:3;
 
 function award(k,p){S.score[k]+=p;(S.rs[S.ri]=S.rs[S.ri]||[0,0])[k]+=p}
-function intro(){stopClock();S.cwCompact=false;S.phase='intro';S.qi=0;S.sel=-1;S.done={};S.turn=S.first;S.input='';say('');render()}
+function intro(){stopClock();S.phase='intro';S.qi=0;S.sel=-1;S.done={};S.turn=S.first;S.input='';say('');render()}
 function begin(){const t=round().type;
   if(t==='cross'){S.phase='pick';S.sel=-1;S.turn=S.first;say(`${S.names[S.turn]}, choose a clue!`)}
   else if(t==='charades'){S.phase='ready';S.turn=S.first;say('')}
@@ -576,7 +576,7 @@ function sizeStrip(){const st=$('.strip');if(!st)return;const n=+st.dataset.n,w=
 function cluesHTML(cw){
   const li=d=>cw.words.map((p,i)=>p.d!==d?'':`<button class="clue${S.done[i]!==undefined?' done d'+S.done[i]:''}${i===S.sel?' on':''}" data-clue="${i}"><b>${p.n}</b><span>${esc(p.clue)} <small>(${p.w.length})</small></span></button>`).join('');
   const st=$('.stage');
-  if(S.cwCompact||st.clientHeight-130<420||st.clientWidth-40<640){const p=cw.words[S.sel];
+  if(st.clientHeight-130<360||st.clientWidth-40<600){const p=cw.words[S.sel];
     const chip=i=>{const q=cw.words[i];return `<button class="chip${S.done[i]!==undefined?' done d'+S.done[i]:''}${i===S.sel?' on':''}" data-clue="${i}">${q.n} ${q.d?'↓':'→'}</button>`};
     return `<div class="clues compact"><div class="chips">${cw.words.map((q,i)=>chip(i)).join('')}</div><p class="selclue">${p?`${esc(p.clue)} <small>(${p.w.length})</small>`:'Tap a number to see its clue.'}</p></div>`}
   return `<div class="clues"><h3>Across →</h3>${li(0)}<h3>Down ↓</h3>${li(1)}</div>`;
@@ -630,7 +630,7 @@ function render(){
   $('#ctrl').innerHTML=ctrlHTML();$('#revBtn').hidden=!live();armAns();
   $('#kb').classList.toggle('off',!live());$('#kb').hidden=t==='charades'||(t==='cross'&&!live());
   sizeCw();sizeStrip();saveGame();S.guard=Date.now()+450;
-  {const cl=$('.cwrap .clues:not(.compact):not(.one)'),bd=$('#board');if(cl&&!S.cwCompact&&(cl.scrollHeight>bd.clientHeight-6||cl.getBoundingClientRect().top<bd.getBoundingClientRect().top-2)){S.cwCompact=true;$('#board').innerHTML=boardHTML();sizeCw()}}
+  fitClues();
   if(S.fx==='ok'&&S.won!==null&&S.won!=='r')celebrate(S.won,S.gain);S.fx=null;
 }
 function target(){const tot=S.plan.reduce((a,p)=>a+count(p.id,p.items)*(p.pts||10),0);return Math.max(10,tot/2)}
@@ -640,6 +640,8 @@ function celebrate(k,p){const el=$('#t'+k),sc=el.querySelector('.sc'),fl=el.quer
   for(let i=0;i<14;i++){const a=i/14*Math.PI*2,d=60+Math.random()*90,sp=document.createElement('span');sp.className='spark';sp.style.cssText=`--dx:${Math.cos(a)*d}px;--dy:${Math.sin(a)*d}px;background:${cols[i%3]}`;el.appendChild(sp)}
   sc.classList.remove('bump');void sc.offsetWidth;sc.classList.add('bump');
   setTimeout(()=>el.querySelectorAll('.plus,.spark').forEach(n=>n.remove()),1400)}
+function fitClues(){const cl=$('.cwrap .clues:not(.compact):not(.one)');if(!cl)return;const avail=$('#board').clientHeight-6;
+  let z=1;cl.style.zoom='';for(let i=0;i<12&&cl.getBoundingClientRect().height>avail&&z>.62;i++){z-=.04;cl.style.zoom=z}}
 function sizeCw(){const g=$('.cw');if(!g)return;const bd=$('#board'),C=+g.dataset.c,R=+g.dataset.r;
   const ce=$('.cwrap .clues.compact'),wide=bd.clientWidth>=480,cl=ce?ce.offsetWidth:Math.min(uPx()*36,Math.max(260,bd.clientWidth*.4)),w=wide?bd.clientWidth-cl-60:bd.clientWidth;
   const h=wide?bd.clientHeight-8:380;
